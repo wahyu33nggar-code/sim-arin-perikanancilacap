@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIM-ARIN — Dinas Perikanan Kab. Cilacap</title>
+  <style>
+    :root { --primary: #0f4c81; --primary-dark: #0a355b; --bg: #f4f6f9; --card: #ffffff; --border: #dce3ea; --text: #1e293b; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header { background: var(--primary); color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    header h1 { margin: 0; font-size: 18px; }
+    header small { opacity: 0.85; display: block; }
+    .container { max-width: 1120px; margin: 24px auto; padding: 0 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 18px; }
+    .stat-num { font-size: 28px; font-weight: 700; color: var(--primary); }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
+    textarea { min-height: 70px; resize: vertical; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .full { grid-column: 1 / -1; }
+    button { background: var(--primary); color: #fff; border: none; padding: 9px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.danger { background: #b91c1c; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #eef3f8; color: var(--primary-dark); }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    @media print { header, .no-print { display: none !important; } .card { border: none; box-shadow: none; padding: 0; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>SIM-ARIN — Arsip Inaktif</h1>
+      <small>Dinas Perikanan Kabupaten Cilacap</small>
+    </div>
+    <div class="actions no-print" style="margin:0;">
+      <button class="secondary" onclick="exportCSV()">Export CSV</button>
+      <button class="secondary" onclick="backupJSON()">Backup JSON</button>
+      <button class="secondary" onclick="document.getElementById('restoreFile').click()">Restore JSON</button>
+      <input type="file" id="restoreFile" accept=".json" style="display:none" onchange="restoreJSON(event)" />
+      <button onclick="window.print()">Cetak Laporan</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="grid">
+      <div class="card"><div>Total Berkas</div><div class="stat-num" id="statTotal">0</div></div>
+      <div class="card"><div>Jumlah Baris Arsip</div><div class="stat-num" id="statRows">0</div></div>
+      <div class="card"><div>Unit Kerja Terbanyak</div><div class="stat-num" style="font-size:18px" id="statUnit">-</div></div>
+    </div>
+
+    <div class="card no-print">
+      <h2 style="margin-top:0;font-size:16px;">Input Arsip Inaktif</h2>
+      <form id="arsipForm" onsubmit="saveData(event)">
+        <div class="form-grid">
+          <div><label>Kode Klasifikasi</label><input id="kode" placeholder="500.5" required /></div>
+          <div><label>Klasifikasi Lengkap</label><input id="klasifikasi" placeholder="500.5.7.15" /></div>
+          <div><label>Bulan</label>
+            <select id="bulan">
+              <option>Januari</option><option>Februari</option><option>Maret</option><option>April</option>
+              <option>Mei</option><option>Juni</option><option>Juli</option><option>Agustus</option>
+              <option>September</option><option>Oktober</option><option>November</option><option>Desember</option>
+            </select>
+          </div>
+          <div><label>Tahun</label><input id="tahun" type="number" value="2026" required /></div>
+          <div><label>Unit Kerja</label>
+            <select id="unitKerja">
+              <option>Perikanan Tangkap</option>
+              <option>Sekretariat</option>
+              <option>Usaha</option>
+              <option>Budidaya</option>
+            </select>
+          </div>
+          <div><label>Jumlah Berkas</label><input id="jumlah" type="number" min="1" value="1" required /></div>
+          <div><label>Nomor Boks</label><input id="boks" placeholder="BOX 0.1 / 91" /></div>
+          <div><label>Nomor Folder</label><input id="folder" placeholder="E020" /></div>
+          <div><label>Klasifikasi Keamanan</label>
+            <select id="keamanan">
+              <option>Biasa/Terbuka</option>
+              <option>Terbatas</option>
+              <option>Rahasia</option>
+              <option>Sangat Rahasia</option>
+            </select>
+          </div>
+          <div><label>Keterangan</label><input id="keterangan" placeholder="Asli / Copy" /></div>
+          <div class="full"><label>Uraian Masalah / Informasi</label><textarea id="uraian" required placeholder="Ringkasan isi berkas arsip..."></textarea></div>
+        </div>
+        <div class="actions">
+          <button type="submit">Simpan Arsip</button>
+          <button type="reset" class="secondary">Reset</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <h2 style="margin:0;font-size:16px;">Daftar & Rekap Laporan Akhir Tahun Inaktif</h2>
+        <input id="search" class="no-print" placeholder="Cari uraian, kode, boks, folder..." style="max-width:280px" oninput="render()" />
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th><th>Kode</th><th>Unit Kerja</th><th>Uraian Informasi</th>
+              <th>Bulan/Tahun</th><th>Jml</th><th>Boks</th><th>Folder</th>
+              <th>Keamanan</th><th>Ket</th><th class="no-print">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = "SIM_ARIN_DATA_V1";
+    let items = JSON.parse(localStorage.getItem(KEY) || "[]");
+
+    function saveData(e) {
+      e.preventDefault();
+      items.unshift({
+        id: Date.now(),
+        kode: kode.value.trim(),
+        klasifikasi: klasifikasi.value.trim(),
+        bulan: bulan.value,
+        tahun: tahun.value,
+        unitKerja: unitKerja.value,
+        jumlah: Number(jumlah.value) || 1,
+        boks: boks.value.trim(),
+        folder: folder.value.trim(),
+        keamanan: keamanan.value,
+        keterangan: keterangan.value.trim(),
+        uraian: uraian.value.trim()
+      });
+      localStorage.setItem(KEY, JSON.stringify(items));
+      e.target.reset();
+      tahun.value = 2026;
+      jumlah.value = 1;
+      render();
+    }
+
+    function removeItem(id) {
+      items = items.filter(x => x.id !== id);
+      localStorage.setItem(KEY, JSON.stringify(items));
+      render();
+    }
+
+    function render() {
+      const q = (document.getElementById("search")?.value || "").toLowerCase();
+      const filtered = items.filter(x =>
+        [x.kode, x.klasifikasi, x.unitKerja, x.uraian, x.boks, x.folder, x.tahun]
+          .join(" ").toLowerCase().includes(q)
+      );
+      tbody.innerHTML = filtered.map((x, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${esc(x.kode)}<br><small>${esc(x.klasifikasi)}</small></td>
+          <td>${esc(x.unitKerja)}</td>
+          <td>${esc(x.uraian)}</td>
+          <td>${esc(x.bulan)} ${esc(x.tahun)}</td>
+          <td>${x.jumlah}</td>
+          <td>${esc(x.boks)}</td>
+          <td>${esc(x.folder)}</td>
+          <td>${esc(x.keamanan)}</td>
+          <td>${esc(x.keterangan)}</td>
+          <td class="no-print"><button class="danger" onclick="removeItem(${x.id})">Hapus</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="11" style="text-align:center;color:#64748b;">Belum ada data arsip.</td></tr>`;
+
+      statRows.textContent = items.length;
+      statTotal.textContent = items.reduce((s, x) => s + (Number(x.jumlah) || 0), 0);
+      const countUnit = {};
+      items.forEach(x => countUnit[x.unitKerja] = (countUnit[x.unitKerja] || 0) + 1);
+      const top = Object.entries(countUnit).sort((a,b) => b[1]-a[1])[0];
+      statUnit.textContent = top ? `${top[0]} (${top[1]})` : "-";
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function backupJSON() {
+      const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
+      download(blob, "sim-arin-backup.json");
+    }
+
+    function restoreJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed)) throw new Error();
+          items = parsed;
+          localStorage.setItem(KEY, JSON.stringify(items));
+          render();
+          alert("Restore berhasil.");
+        } catch { alert("File JSON tidak valid."); }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportCSV() {
+      const headers = ["No","Kode","Klasifikasi","Unit Kerja","Uraian","Bulan","Tahun","Jumlah","Boks","Folder","Keamanan","Keterangan"];
+      const rows = items.map((x, i) => [i+1,x.kode,x.klasifikasi,x.unitKerja,x.uraian,x.bulan,x.tahun,x.jumlah,x.boks,x.folder,x.keamanan,x.keterangan]);
+      const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\n");
+      download(new Blob([csv], { type: "text/csv;charset=utf-8;" }), "laporan-arsip-inaktif.csv");
+    }
+
+    function download(blob, name) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+    }
+
+    render();
+  </script>
+</body>
+</html>
